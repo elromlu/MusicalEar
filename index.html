@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>אוזן לנאי</title>
-<meta name="claude:search" content="Ear training app in Hebrew for a beginner ney flute player. It plays short sequences of whole tones and semitones in do-re-mi, listens through the microphone while you sing or play them back, and marks each note right or wrong. Includes a tone or semitone quiz, a piano keyboard for answering, a tuner with a drone, and maqam scales such as Hijaz and Kurd.">
+<meta name="claude:search" content="Ear training app in Hebrew for a beginner ney flute player. It plays short sequences of whole tones and semitones in do-re-mi, listens through the microphone while you sing or play them back, and marks each note right or wrong. Includes a tone or semitone quiz, a piano keyboard for answering, a tuner with a drone, and maqam scales such as Hijaz, Kurd, Rast, Bayati, Saba and Sikah with quarter tones.">
 <meta name="theme-color" content="#f2b632">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
@@ -58,9 +58,12 @@ button:disabled{opacity:.45}
 .kb .w{background:#fffdf8;color:#2b2420;height:100%;z-index:1}
 .kb .k{background:#231d1a;color:#f3ece2;height:60%;z-index:2;font-size:9px;padding-bottom:5px}
 .kb .in{box-shadow:inset 0 -6px 0 var(--plum)}
-.kb .hit{background:var(--sun)!important;color:var(--sunInk)!important}
-.kb .okk{background:var(--ok)!important;color:#fff!important}
-.kb .badk{background:var(--bad)!important;color:#fff!important}
+.kb .hit,.qrow .hit{background:var(--sun)!important;color:var(--sunInk)!important}
+.kb .okk,.qrow .okk{background:var(--ok)!important;color:#fff!important}
+.kb .badk,.qrow .badk{background:var(--bad)!important;color:#fff!important}
+.qrow{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:8px;direction:ltr}
+.qrow[hidden]{display:none}
+.qrow button{min-width:76px;touch-action:manipulation}
 .note{font-size:14px;color:var(--mute);background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 0 12px}
 .big{font-size:72px;font-weight:700;text-align:center;line-height:1;margin:10px 0 4px}
 .cents{text-align:center;color:var(--mute);margin-bottom:12px}
@@ -112,6 +115,7 @@ details li{margin-bottom:6px}
   <section id="int" hidden>
     <p class="note">שומעים שני צלילים. כמה רחוק השני מהראשון?</p>
     <div class="row">
+      <label class="tog"><input type="checkbox" id="intQuarter">להוסיף ¾ טון (ראסט, בייאתי)</label>
       <label class="tog"><input type="checkbox" id="intThird">להוסיף טון וחצי (כמו בחיג׳אז)</label>
       <label class="tog"><input type="checkbox" id="intHarm">גם צלילים יחד</label>
     </div>
@@ -134,6 +138,7 @@ details li{margin-bottom:6px}
     </div>
   </section>
 
+  <div class="qrow" id="qrow" hidden aria-label="קלידי רבע טון"></div>
   <div class="kb" id="kb" aria-label="מקלדת"></div>
   <p class="note" id="kbHint">אפשר גם לענות בלחיצה על המקלדת: כל לחיצה נחשבת כצליל ששרת.</p>
 
@@ -143,6 +148,7 @@ details li{margin-bottom:6px}
       <li>התחל בסולם מז׳ור, אורך 3, עם שמות התווים. שים לב איפה מופיע "חצי": בין מי לפה ובין סי לדו.</li>
       <li>כשזה קל, הורד את "להציג שמות תווים". אז הכרטיסים מוסתרים ואתה מגלה כל צליל בשירה או במקלדת.</li>
       <li>אחר כך עבור לחיג׳אז ולכורד: שם החצי טון בא כבר בצעד הראשון, וזה הצליל שנותן למקאם את הצבע שלו.</li>
+      <li>במקאמים עם רבעי טונים (ראסט, בייאתי, סבא, סיכה) יש צלילים כמו מי½♭, שנמצא בדיוק באמצע בין מי♭ למי. הם מופיעים ככפתורים מעל המקלדת, והבדיקה מחמירה יותר: צריך להיות בטווח של כ-30 סנט מהצליל.</li>
       <li>הבדיקה לא תלויה באוקטבה, אז אפשר לשיר נמוך ולנגן גבוה.</li>
     </ul>
   </details>
@@ -156,12 +162,19 @@ const SCALES={
   nahawand:{n:'מינור / נהאוונד (מדו)',r:60,s:[0,2,3,5,7,8,10,12]},
   hijaz:{n:'חיג׳אז (מרה)',r:62,s:[0,1,4,5,7,8,10,12]},
   kurd:{n:'כורד (מרה)',r:62,s:[0,1,3,5,7,8,10,12]},
+  rast:{n:'ראסט (מדו) · רבעי טון',r:60,s:[0,2,3.5,5,7,9,10.5,12]},
+  bayati:{n:'בייאתי (מרה) · רבעי טון',r:62,s:[0,1.5,3,5,7,8,10,12]},
+  saba:{n:'סבא (מרה) · רבעי טון',r:62,s:[0,1.5,3,4,7,8,10,12]},
+  sikah:{n:'סיכה (ממי½♭) · רבעי טון',r:63.5,s:[0,1.5,3.5,5.5,7,8.5,10.5,12]},
   chrom:{n:'כרומטי, כל חצאי הטונים',r:60,s:[0,1,2,3,4,5,6,7,8,9,10,11,12]}
 };
 const LO=60,HI=76; // C4..E5 on the keyboard
 const $=id=>document.getElementById(id);
 const pcOf=m=>((m%12)+12)%12;
-const nm=m=>NAMES[pcOf(m)];
+const BLACK=new Set([1,3,6,8,10]);
+function nm(m){m=Math.round(m*2)/2;if(Number.isInteger(m))return NAMES[pcOf(m)];const up=Math.ceil(m),dn=Math.floor(m);return BLACK.has(pcOf(up))?NAMES[pcOf(dn)]+'½#':NAMES[pcOf(up)]+'½♭'}
+const q24=m=>((Math.round(m*2)%24)+24)%24;
+const qmode=()=>SCALES[$('scale').value]?.s.some(x=>!Number.isInteger(x));
 const mf=m=>440*2**((m-69)/12);
 const store={get(k,d){try{const v=localStorage.getItem('ney.'+k);return v==null?d:JSON.parse(v)}catch{return d}},set(k,v){try{localStorage.setItem('ney.'+k,JSON.stringify(v))}catch{}}};
 
@@ -241,23 +254,22 @@ function loop(){
   const f=yin(buf,ac.sampleRate);
   if(!f){if(!silentSince)silentSince=now;if(now-silentSince>140){cur=null;fired=false}showMeter(null);return}
   silentSince=0;
-  const m=69+12*Math.log2(f/440),r=Math.round(m),c=Math.round((m-r)*100),pc=pcOf(r);
+  const q=qmode()?2:1,m=69+12*Math.log2(f/440),r=Math.round(m*q)/q,c=Math.round((m-r)*100),pc=q24(r);
   showMeter(r,c);
   if(pc!==cur){cur=pc;since=now;fired=false;return}
-  if(!fired&&now-since>=HOLD){fired=true;heard(r,c,'mic')}
+  if(!fired&&now-since>=HOLD){fired=true;heard(m,c,'mic')}
 }
 function showMeter(r,c,txt){
   if(r==null){$('mNote').textContent='–';$('mNeedle').style.left='50%';$('mStat').textContent=listening?(txt||'מקשיב…'):'מיקרופון כבוי';$('tNote').textContent='–';if(listening)$('tCents').textContent='מקשיב…';markLive(null);return}
   $('mNote').textContent=nm(r);
-  $('mNeedle').style.left=(50+c)+'%';
+  $('mNeedle').style.left=(50+c*(qmode()?2:1))+'%';
   const w=Math.abs(c)<=15?'מדויק':c>0?'קצת גבוה':'קצת נמוך';
   $('mStat').textContent=w;
   $('tNote').textContent=nm(r);$('tCents').textContent=(c>0?'+':'')+c+' סנט · '+w;
-  markLive(pcOf(r));
+  markLive(q24(r));
 }
 
 /* ---------- keyboard ---------- */
-const BLACK=new Set([1,3,6,8,10]);
 const keys={};
 (function buildKb(){
   const whites=[];for(let m=LO;m<=HI;m++)if(!BLACK.has(pcOf(m)))whites.push(m);
@@ -271,20 +283,27 @@ const keys={};
   $('kb').innerHTML=html;
   for(const b of $('kb').children)keys[b.dataset.m]=b;
 })();
-$('kb').addEventListener('pointerdown',e=>{
+const keyDown=e=>{
   const b=e.target.closest('button');if(!b)return;e.preventDefault();
   const m=+b.dataset.m;voice(m,ctx().currentTime,.5);
   b.classList.add('hit');setTimeout(()=>b.classList.remove('hit'),220);
   heard(m,0,'kb');
-});
+};
+$('kb').addEventListener('pointerdown',keyDown);$('qrow').addEventListener('pointerdown',keyDown);
 function labelKeys(){
   const show=$('names').checked,sc=SCALES[$('scale').value];
   const inS=new Set(sc.s.map(x=>pcOf(sc.r+x)));
-  for(const m in keys){const k=keys[m];k.firstChild.textContent=show?nm(+m):'';k.classList.toggle('in',show&&inS.has(pcOf(+m)))}
+  for(const m in keys){const k=keys[m];if(k.classList.contains('q')){delete keys[m];continue}k.firstChild.textContent=show?nm(+m):'';k.classList.toggle('in',show&&inS.has(pcOf(+m)))}
+  const qn=[];for(const x of sc.s){const m=sc.r+x;if(Number.isInteger(m))continue;for(const o of[-12,0,12])if(m+o>=LO&&m+o<=HI&&!qn.some(y=>q24(y)===q24(m)))qn.push(m+o)}
+  qn.sort((a,b)=>a-b);
+  $('qrow').innerHTML=qn.map(m=>`<button class="b q" data-m="${m}" aria-label="${nm(m)}">${nm(m)}</button>`).join('');
+  $('qrow').hidden=!qn.length;
+  for(const b of $('qrow').children)keys[b.dataset.m]=b;
+  livePc=undefined;
 }
 let livePc=null;
-function markLive(pc){if(pc===livePc)return;livePc=pc;for(const m in keys)keys[m].classList.toggle('hit',pc!=null&&pcOf(+m)===pc)}
-function flashKey(m,cls){const k=keys[m]||keys[Object.keys(keys).find(x=>pcOf(+x)===pcOf(m))];if(!k)return;k.classList.add(cls);setTimeout(()=>k.classList.remove(cls),400)}
+function markLive(pc){if(pc===livePc)return;livePc=pc;for(const m in keys)keys[m].classList.toggle('hit',pc!=null&&q24(+m)===pc)}
+function flashKey(m,cls){const k=keys[m]||keys[Object.keys(keys).find(x=>q24(+x)===q24(m))];if(!k)return;k.classList.add(cls);setTimeout(()=>k.classList.remove(cls),400)}
 
 /* ---------- tabs ---------- */
 let tab='echo';
@@ -304,9 +323,9 @@ const sel=$('scale');
 sel.innerHTML=Object.entries(SCALES).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('');
 const S=store.get('settings',{});
 for(const id of['scale','len','tempo'])if(S[id]!=null)$(id).value=S[id];
-for(const id of['names','steps','intThird','intHarm'])if(S[id]!=null)$(id).checked=S[id];
-function saveSettings(){store.set('settings',{scale:sel.value,len:$('len').value,tempo:$('tempo').value,names:$('names').checked,steps:$('steps').checked,intThird:$('intThird').checked,intHarm:$('intHarm').checked})}
-for(const id of['scale','len','tempo','names','steps','intThird','intHarm'])$(id).addEventListener('change',()=>{saveSettings();if(['scale','len','steps'].includes(id))newSeq();else{labelKeys();render()}});
+for(const id of['names','steps','intThird','intHarm','intQuarter'])if(S[id]!=null)$(id).checked=S[id];
+function saveSettings(){store.set('settings',{scale:sel.value,len:$('len').value,tempo:$('tempo').value,names:$('names').checked,steps:$('steps').checked,intThird:$('intThird').checked,intHarm:$('intHarm').checked,intQuarter:$('intQuarter').checked})}
+for(const id of['scale','len','tempo','names','steps','intThird','intHarm','intQuarter'])$(id).addEventListener('change',()=>{saveSettings();if(['scale','len','steps'].includes(id))newSeq();else{labelKeys();render()}});
 
 const st=store.get('stats',{ok:0,seq:0,streak:0,iok:0,iall:0,istreak:0});
 function showStats(){$('sOk').textContent=st.ok;$('sSeq').textContent=st.seq;$('sStreak').textContent=st.streak;$('iOk').textContent=st.iok;$('iAll').textContent=st.iall;$('iStreak').textContent=st.istreak;store.set('stats',st)}
@@ -325,7 +344,7 @@ function newSeq(){
   $('msg').textContent='לחץ "השמע" והקשב';
   labelKeys();render();
 }
-function gapName(d){d=Math.abs(d);return d===1?'חצי':d===2?'טון':d===3?'טון וחצי':d===0?'=':''}
+function gapName(d){d=Math.abs(d);return {0:'=',0.5:'רבע',1:'חצי',1.5:'¾',2:'טון',2.5:'1¼',3:'טון וחצי'}[d]??''}
 function render(){
   const show=$('names').checked;
   $('seq').innerHTML=seq.map((m,i)=>{
@@ -349,11 +368,11 @@ async function playSeq(){
 }
 function echoHeard(m,c,src){
   if(busy||pos<0||pos>=seq.length)return;
-  const want=seq[pos];
-  if(pcOf(m)===pcOf(want)){
+  const want=seq[pos],q=qmode()?2:1;let d=((m-want)%12+12)%12;if(d>6)d-=12;
+  if(Math.abs(d)<=(q===2?.3:.5)){
     state[pos]=state[pos].startsWith('bad')?'late':'ok';
     if(state[pos]==='ok')st.ok++;else clean=false;
-    flashKey(m,'okk');pos++;
+    flashKey(want,'okk');pos++;
     if(pos>=seq.length){
       st.seq++;st.streak=clean?st.streak+1:0;showStats();
       $('msg').textContent=clean?'מושלם! כל הצלילים בניסיון ראשון':'סיימת. הכתומים הצליחו אחרי תיקון';
@@ -362,9 +381,8 @@ function echoHeard(m,c,src){
     }
     $('msg').textContent='נכון! עכשיו צליל '+(pos+1);
   }else{
-    state[pos]='bad:'+nm(m);clean=false;flashKey(m,'badk');
-    const up=((pcOf(want)-pcOf(m))+12)%12;
-    $('msg').textContent='לא בדיוק. '+(up===0?'':up<=6?'צריך לעלות':'צריך לרדת')+', נסה שוב';
+    const hr=Math.round(m*q)/q;state[pos]='bad:'+nm(hr);clean=false;flashKey(hr,'badk');
+    $('msg').textContent='לא בדיוק. '+(d<0?'צריך לעלות':'צריך לרדת')+(Math.abs(d)<1?' קצת':'')+', נסה שוב';
   }
   showStats();render();
 }
@@ -373,13 +391,13 @@ $('again').addEventListener('click',()=>{state=seq.map(()=>'');playSeq()});
 $('next').addEventListener('click',()=>{newSeq();playSeq()});
 
 /* ---------- interval quiz ---------- */
-let iq=null;
+let iq=null;const ILAB={1:'חצי טון',1.5:'¾ טון',2:'טון',3:'טון וחצי'};
 function newInt(){
-  const sizes=$('intThird').checked?[1,2,3]:[1,2];
+  const sizes=[1,2];if($('intQuarter').checked)sizes.push(1.5);if($('intThird').checked)sizes.push(3);sizes.sort((a,b)=>a-b);
   const d=sizes[Math.floor(Math.random()*sizes.length)]*(Math.random()<.5?1:-1);
   const a=62+Math.floor(Math.random()*10);
   iq={a,b:a+d,size:Math.abs(d),done:false};
-  $('iAns').innerHTML=sizes.map(s=>`<button class="b" data-s="${s}">${['','חצי טון','טון','טון וחצי'][s]}</button>`).join('');
+  $('iAns').innerHTML=sizes.map(s=>`<button class="b" data-s="${s}">${ILAB[s]}</button>`).join('');
   $('iMsg').textContent='לחץ "השמע"';
 }
 async function playInt(){
@@ -393,7 +411,7 @@ $('iAns').addEventListener('click',e=>{
   const s=+b.dataset.s,ok=s===iq.size;
   if(!iq.done){st.iall++;if(ok){st.iok++;st.istreak++}else st.istreak=0;iq.done=true;showStats()}
   const dir=iq.b>iq.a?'עולה':'יורד';
-  $('iMsg').textContent=(ok?'נכון! ':'לא, ')+`${nm(iq.a)} ← ${nm(iq.b)}: ${['','חצי טון','טון','טון וחצי'][iq.size]} ${dir}`;
+  $('iMsg').textContent=(ok?'נכון! ':'לא, ')+`${nm(iq.a)} ← ${nm(iq.b)}: ${ILAB[iq.size]} ${dir}`;
   b.classList.add(ok?'p':'');
   flashKey(iq.a,'okk');setTimeout(()=>flashKey(iq.b,'okk'),300);
   if(ok)setTimeout(()=>{newInt();playInt()},1400);
